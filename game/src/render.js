@@ -17,7 +17,7 @@ export const SCREEN_FESTIVAL = 'festival';
 
 // ---- layout (field coordinates) ----
 const TOP_BAR = { y: 0, height: 52 };
-const CAL = { x: 24, y: 56, height: 30, width: 1232 };
+const CAL = { x: 24, y: 54, height: 24, width: 1232 };
 const GARDEN = { x: 24, y: 98, bedWidth: 856, bedHeight: 152, bedGap: 14 };
 const PATH = { x: 24, y: 596, width: 856, height: 104 };
 const PANEL = { x: 896, y: 98, width: 360 };
@@ -186,13 +186,18 @@ export function createRenderer(canvas) {
     if (stage === 2) {
       leaf(cx - 6, ground - 34, 20, -0.9, crop.leaf);
       leaf(cx + 6, ground - 34, 20, 0.9, crop.leaf);
+      // A forming tip in the fruit's colour, so growing reads apart from sprout.
+      context.fillStyle = crop.fruit;
+      ellipse(cx + sway * 1.5, ground - height - 2, 4, 4);
       return;
     }
     if (stage === 3) {
       leaf(cx - 8, ground - 36, 22, -0.9, crop.leaf);
       leaf(cx + 8, ground - 36, 22, 0.9, crop.leaf);
       context.fillStyle = crop.fruit;
-      ellipse(cx + sway * 1.5, ground - height - 4, 7, 7);
+      ellipse(cx + sway * 1.5, ground - height - 4, 9, 9);
+      context.fillStyle = crop.blush;
+      ellipse(cx + sway * 1.5 - 3, ground - height - 7, 3, 3);
       return;
     }
     // Mature: each crop fruits in its own way.
@@ -244,6 +249,19 @@ export function createRenderer(canvas) {
     }
   }
 
+  // A four-point twinkle, drawn around ripe crops so "ready to pick" catches
+  // the eye even in a still frame.
+  function drawSparkle(cx, cy, size, alpha) {
+    context.fillStyle = `rgba(255,236,170,${alpha})`;
+    context.beginPath();
+    context.moveTo(cx, cy - size);
+    context.quadraticCurveTo(cx, cy, cx + size, cy);
+    context.quadraticCurveTo(cx, cy, cx, cy + size);
+    context.quadraticCurveTo(cx, cy, cx - size, cy);
+    context.quadraticCurveTo(cx, cy, cx, cy - size);
+    context.fill();
+  }
+
   function drawWeed(rect) {
     context.fillStyle = '#3d6b2f';
     for (const [dx, dy, h] of [[14, 18, 16], [rect.width - 22, 26, 20], [rect.width / 2, 14, 14]]) {
@@ -290,8 +308,43 @@ export function createRenderer(canvas) {
         context.stroke();
       }
       drawCrop(rect.x + rect.width / 2, rect.y + rect.height - 14, crop, stage, time);
+      if (stage === STAGE_MATURE) {
+        for (let i = 0; i < 3; i += 1) {
+          const phase = time * 2.4 + plot.bed * 1.9 + plot.slot * 1.3 + i * 2.1;
+          const twinkle = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(phase));
+          drawSparkle(
+            rect.x + 26 + i * 40,
+            rect.y + 30 + ((plot.slot + i * 2) % 3) * 22,
+            5 + 3 * (0.5 + 0.5 * Math.cos(phase)),
+            twinkle,
+          );
+        }
+      }
     }
     if (plot.weed) drawWeed(rect);
+  }
+
+  // Two butterflies drifting over the beds on fixed sine paths (no state, so a
+  // screenshot at a given time always catches them in the same place). They stay
+  // home in the rain.
+  function drawButterflies(time) {
+    const flights = [
+      { x: 340, y: 148, driftX: 190, driftY: 46, speed: 0.21, color: '#e8862e' },
+      { x: 630, y: 304, driftX: -160, driftY: 58, speed: 0.16, color: '#9b7ede' },
+    ];
+    for (const flight of flights) {
+      const cx = flight.x + Math.sin(time * flight.speed * Math.PI * 2) * flight.driftX;
+      const cy = flight.y + Math.sin(time * flight.speed * Math.PI * 5 + 1.2) * flight.driftY * 0.4
+        + Math.cos(time * flight.speed * Math.PI * 2) * 12;
+      const flap = 0.35 + 0.65 * Math.abs(Math.sin(time * 9 + flight.x));
+      context.fillStyle = flight.color;
+      ellipse(cx - 7 * flap, cy - 3, 8 * flap, 5);
+      ellipse(cx + 7 * flap, cy - 3, 8 * flap, 5);
+      ellipse(cx - 5 * flap, cy + 4, 6 * flap, 4);
+      ellipse(cx + 5 * flap, cy + 4, 6 * flap, 4);
+      context.fillStyle = '#2e2418';
+      ellipse(cx, cy, 2, 7);
+    }
   }
 
   // ---- the gardener, holding the tool in hand ----
@@ -397,12 +450,13 @@ export function createRenderer(canvas) {
       ellipse(x + 72, y - 32 + ((drop + 12) % 30), 3, 4);
       ellipse(x + 54, y - 18 + ((drop + 20) % 30), 3, 4);
     }
-    // Name tag: what is in hand right now.
+    // Name tag on the path at the gardener's feet: what is in hand right now.
+    // (Above the hat it sat over the bottom bed and hid the hat itself.)
     const label = ui.seedId !== null ? `${cropById(ui.seedId).name} seeds` : TOOLS.find((t) => t.id === ui.tool).name;
     context.fillStyle = 'rgba(32,41,29,0.85)';
-    roundRect(x - 34, y - 108, 96, 20, 8);
+    roundRect(x - 48, y + 6, 96, 20, 8);
     context.fill();
-    text(label, x + 14, y - 94, 12, PALETTE.white, 'center', 'bold');
+    text(label, x, y + 20, 12, PALETTE.white, 'center', 'bold');
   }
 
   // ---- panels ----
@@ -417,7 +471,36 @@ export function createRenderer(canvas) {
     text(`${state.coins} coins`, 350, 33, 20, PALETTE.white, 'left', 'bold');
     text(`Earned ${state.earned}`, 350, 50, 11, '#b9c4a8', 'left');
     const weather = state.weather === 'rain' ? 'Rain — beds watered free' : state.weather === 'cloudy' ? 'Cloudy' : 'Sunny';
-    text(weather, 560, 33, 16, '#dce8c8', 'left');
+    // A small weather glyph beside the word: sun, cloud, or cloud with rain.
+    if (state.weather === 'sunny') {
+      context.strokeStyle = PALETTE.gold;
+      context.lineWidth = 2;
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i / 8) * Math.PI * 2;
+        context.beginPath();
+        context.moveTo(560 + Math.cos(a) * 9, 26 + Math.sin(a) * 9);
+        context.lineTo(560 + Math.cos(a) * 13, 26 + Math.sin(a) * 13);
+        context.stroke();
+      }
+      context.fillStyle = PALETTE.gold;
+      ellipse(560, 26, 7, 7);
+    } else {
+      context.fillStyle = '#b9c4a8';
+      ellipse(554, 28, 9, 6);
+      ellipse(564, 24, 8, 7);
+      ellipse(572, 28, 8, 6);
+      if (state.weather === 'rain') {
+        context.strokeStyle = '#7fb3e8';
+        context.lineWidth = 2;
+        for (const dx of [-8, 0, 8]) {
+          context.beginPath();
+          context.moveTo(562 + dx, 36);
+          context.lineTo(559 + dx, 43);
+          context.stroke();
+        }
+      }
+    }
+    text(weather, 586, 33, 16, '#dce8c8', 'left');
     const season = SEASONS[state.day > TOTAL_DAYS ? SEASON_COUNT - 1 : seasonOf(state.day)];
     text(`${season.name} · Day ${Math.min(state.day, TOTAL_DAYS)} / ${TOTAL_DAYS}`, 1256, 33, 18, PALETTE.white, 'right', 'bold');
     text(ui.muted ? 'M — sound off' : 'M — mute', 1256, 50, 11, '#b9c4a8', 'right');
@@ -432,17 +515,19 @@ export function createRenderer(canvas) {
       context.globalAlpha = day < state.day ? 0.45 : 1;
       context.fillRect(x + 1, CAL.y, cellW - 2, CAL.height);
       context.globalAlpha = 1;
-      text(String(day), x + cellW / 2, CAL.y + 20, 12, '#2e2418', 'center', 'bold');
+      text(String(day), x + cellW / 2, CAL.y + 17, 12, '#2e2418', 'center', 'bold');
       if (day === state.day && !state.festival) {
         context.strokeStyle = PALETTE.white;
         context.lineWidth = 3;
         context.strokeRect(x + 1, CAL.y + 1, cellW - 2, CAL.height - 2);
       }
     }
+    // Season names under their seven cells, clear of the beds below (which start
+    // at y=98) and pale enough to read against the grass.
     const labels = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'];
     for (let s = 0; s < SEASON_COUNT; s += 1) {
       const x = CAL.x + s * DAYS_PER_SEASON * cellW;
-      text(labels[s], x + (DAYS_PER_SEASON * cellW) / 2, CAL.y + CAL.height + 12, 9, '#9fb08a', 'center', 'bold');
+      text(labels[s], x + (DAYS_PER_SEASON * cellW) / 2, CAL.y + CAL.height + 14, 10, '#eef5da', 'center', 'bold');
     }
   }
 
@@ -469,6 +554,11 @@ export function createRenderer(canvas) {
       text(crop.name, rect.x + 48, rect.y + 18, 15, PALETTE.ink, 'left', 'bold');
       const inSeason = crop.season === seasonOf(Math.min(state.day, TOTAL_DAYS));
       text(inSeason ? 'in season ★ +1 fruit' : `${SEASONS[crop.season].name} crop`, rect.x + 48, rect.y + 34, 11, inSeason ? PALETTE.green : PALETTE.muted, 'left');
+      if (state.seeds[crop.id] > 0) {
+        context.fillStyle = '#d7e8b8';
+        roundRect(rect.x + 212, rect.y + 9, 34, 24, 12);
+        context.fill();
+      }
       text(`×${state.seeds[crop.id]}`, rect.x + 218, rect.y + 27, 16, PALETTE.ink, 'left', 'bold');
       context.fillStyle = state.coins >= crop.cost ? PALETTE.green : PALETTE.red;
       roundRect(rect.x + 252, rect.y + 7, 84, 28, 7);
@@ -492,6 +582,11 @@ export function createRenderer(canvas) {
       context.fill();
       drawCropIcon(rect.x + 18, rect.y + rect.height / 2 + 3, crop);
       text(crop.name, rect.x + 40, rect.y + 20, 13, PALETTE.ink, 'left', 'bold');
+      if (state.harvest[crop.id] > 0) {
+        context.fillStyle = '#f7e3a1';
+        roundRect(rect.x + 184, rect.y + 4, 34, 22, 11);
+        context.fill();
+      }
       text(`×${state.harvest[crop.id]}`, rect.x + 190, rect.y + 20, 14, PALETTE.ink, 'left', 'bold');
       text(`${state.harvest[crop.id] * state.priceOf(crop)}c`, rect.x + 250, rect.y + 20, 13, PALETTE.muted, 'left');
       text(`${state.priceOf(crop)}c each`, rect.x + 300, rect.y + 20, 11, PALETTE.muted, 'left');
@@ -585,9 +680,18 @@ export function createRenderer(canvas) {
         context.stroke();
       }
     }
+    if (state.weather !== 'rain') drawButterflies(time);
+    // A row of small flowers along the bottom grass, under path and panel alike.
+    const flowerColors = ['#f2c94c', '#e88bb0', '#fffdf5', '#9b7ede'];
+    for (let i = 0; i < 24; i += 1) {
+      const fx = 36 + i * 53 + ((i * 29) % 17);
+      context.fillStyle = flowerColors[i % flowerColors.length];
+      ellipse(fx, 710, 3, 3);
+      ellipse(fx + 5, 713, 2, 2);
+    }
     drawGardener(ui, time);
     // Hint lines on the path, right of the gardener.
-    text('Click a plot to use the tool in hand.  1 Trowel · 2 Watering Can · 3 Harvest Hand', 170, 640, 14, '#4a3a22', 'left');
+    text('Click a plot to use the tool · 1 Trowel · 2 Watering Can · 3 Harvest Hand', 170, 640, 14, '#4a3a22', 'left');
     text('Click a seed row to plant it · Space ends the day · P pauses', 170, 664, 14, '#4a3a22', 'left');
     if (ui.summary !== '') {
       context.fillStyle = 'rgba(32,41,29,0.88)';
@@ -626,7 +730,7 @@ export function createRenderer(canvas) {
     }
   }
 
-  function drawPanel(title, lines, prompt) {
+  function drawPanel(title, lines, prompt, confetti = false) {
     const width = 640;
     const height = 150 + lines.length * 34;
     const x = (FIELD.width - width) / 2;
@@ -640,6 +744,20 @@ export function createRenderer(canvas) {
     context.lineWidth = 4;
     roundRect(x, y, width, height, 14);
     context.stroke();
+    if (confetti) {
+      // Deterministic confetti along the panel's top edge — a festival, after all.
+      const colors = ['#e8862e', '#7bc043', '#9b7ede', '#5b8def', '#e88bb0', '#f2c94c'];
+      for (let i = 0; i < 36; i += 1) {
+        const cx = x + 24 + ((i * 167) % (width - 48));
+        const cy = y + 16 + ((i * 41) % 26);
+        context.save();
+        context.translate(cx, cy);
+        context.rotate((i * 0.7) % Math.PI);
+        context.fillStyle = colors[i % colors.length];
+        context.fillRect(-4, -2, 8, 4);
+        context.restore();
+      }
+    }
     text(title, FIELD.width / 2, y + 66, 44, PALETTE.ink, 'center', 'bold');
     for (let i = 0; i < lines.length; i += 1) {
       text(lines[i], FIELD.width / 2, y + 116 + i * 34, 19, PALETTE.muted, 'center');
@@ -682,7 +800,7 @@ export function createRenderer(canvas) {
         `${state.harvestedTotal} crops harvested · ${state.plantedTotal} seeds planted · ${state.earned} coins earned.`,
         state.coins >= FESTIVAL_GOAL ? 'You beat the festival goal. The valley eats well!' : 'Short of the goal — the soil will be kinder next year.',
         best > 0 ? `Best festival purse: ${best} coins.` : '',
-      ].filter((line) => line !== ''), 'Press Space to keep gardening');
+      ].filter((line) => line !== ''), 'Press Space to keep gardening', true);
     }
   }
 
