@@ -5,8 +5,9 @@
 // /output and writes /output/dossier.json, the summary the judge reads, with the
 // vendored make.fun library. The game: a complete 2D canvas gardening game — till three
 // beds, plant four crops on their own schedules, water soil that stays wet between days,
-// pull weeds, harvest into a basket and sell when the market is kind, across four
-// seasons of seven days, to reach 500 coins by the Harvest Festival on day 28.
+// pull weeds, harvest the sparkling ripe crops into a basket and sell when the market
+// is kind, across four seasons of seven days, to reach 500 coins by the Harvest
+// Festival on day 28. Butterflies drift over the beds while the gardener works.
 // Put your 3 or 4 PNG or JPEG screenshots in screenshots/ (the first by name is the
 // cover) and run it.
 //

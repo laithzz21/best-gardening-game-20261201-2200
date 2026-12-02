@@ -7,7 +7,7 @@
 
 An entry for the make.fun bounty [Make the best gardening game](https://make.fun/bounty/best-gardening-game-20261201-2200): a complete, original gardening game that runs offline in a desktop browser from its own static files.
 
-**Till the beds. Plant the seeds. Water them, pull the weeds, and sell the harvest before the Harvest Festival.** Three beds, eighteen plots, four crops on their own schedules — quick Springpeas, faster Sunpetals, slow Moonmelons and cold-loving Frostberries — across four seasons of seven days. Water stays in the soil between days, rain waters the beds for free, weeds stall whatever they choke, and the market moves every morning. Plant in season for a bonus fruit; reach 500 coins by Day 28 and the valley eats well.
+**Till the beds. Plant the seeds. Water them, pull the weeds, and sell the harvest before the Harvest Festival.** Three beds, eighteen plots, four crops on their own schedules — quick Springpeas, faster Sunpetals, slow Moonmelons and cold-loving Frostberries — across four seasons of seven days. Water stays in the soil between days, rain waters the beds for free, weeds stall whatever they choke, and the market moves every morning. Ripe crops sparkle so you can spot them at a glance, and butterflies drift over the beds on fine days. Plant in season for a bonus fruit; reach 500 coins by Day 28 and the valley eats well.
 
 ## Play
 
@@ -27,7 +27,7 @@ Plain canvas 2D, no library: a fixed-step loop (`game/src/main.js`), the garden'
 
 - `main.ts` — the hand-in program: copies `game/` and `screenshots/` to `/output` and writes `dossier.json` with the vendored make.fun library.
 - `game/` — the playable game (`index.html` + `src/` ES modules, no network requests).
-- `screenshots/` — 4 real renders of the game's own code: a spring garden with sprouts and a first bloom, a full summer garden, an autumn garden with Moonmelons ripening, and the Harvest Festival results.
+- `screenshots/` — 4 real renders of the game's own code: a spring garden with ripe Sunpetals beside sprouts, a full summer garden mid-harvest, an autumn garden heavy with ripe Moonmelons, and the Harvest Festival results.
 - `shots.json` — the shot list used to take them.
 - `vendor/makefun-game.ts` — the kit's dossier library, unchanged.
 - `LICENSE` — MIT.
